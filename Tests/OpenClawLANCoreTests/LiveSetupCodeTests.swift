@@ -6,6 +6,14 @@ import XCTest
 /// This is the flow a phone uses: paste the code, connect, and the Gateway pairs the
 /// device using the bootstrap token the code carries.
 ///
+/// Setup codes are single use, so this test needs a FRESH code for every run. Point
+/// `OPENCLAW_GATEWAY_TEST_SETUP_CODE_FILE` at a file holding a freshly generated
+/// code, for example:
+///
+///   openclaw qr --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["setupCode"])' \
+///     > /tmp/openclaw-setup-code.txt
+///   OPENCLAW_GATEWAY_TEST_SETUP_CODE_FILE=/tmp/openclaw-setup-code.txt swift test --filter LiveSetupCodeTests
+///
 /// Skipped unless `OPENCLAW_GATEWAY_TEST_URL` is set.
 final class LiveSetupCodeTests: XCTestCase {
     func testSetupCodePairsAgainstLiveGateway() async throws {
