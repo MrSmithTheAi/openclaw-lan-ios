@@ -40,8 +40,9 @@ jobs:
 
   ios:
     name: iOS App (macOS)
-    # macos-13 is the x86_64 image with the widest runner capacity.
-    runs-on: macos-13
+    # macos-latest tracks the current macOS image. macos-13 and macos-14 are
+    # retired and would queue forever.
+    runs-on: macos-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
