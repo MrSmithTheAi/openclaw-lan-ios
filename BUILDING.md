@@ -144,7 +144,12 @@ reachable at `127.0.0.1`. Useful for checking the UI before going to a device.
 
 ## What is already proven
 
-The protocol core was verified against a live Gateway (2026.12.25):
+**The app target compiles.** GitHub Actions builds it on a macOS runner with Xcode
+26.6 and the iOS 26.5 SDK, on every push. The workflow is at
+`.github/workflows/ios-build.yml` and needs no Apple Developer account, because it
+builds for the Simulator with code signing off.
+
+The core was also verified against a live Gateway (2026.12.25):
 
 - Handshake accepted, device pairing auto-approved, operator role granted
 - `hello-ok` returns protocol 4 with scopes `operator.read` and `operator.write`

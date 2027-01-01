@@ -239,6 +239,17 @@ parameter is `key`, not `sessionKey`. Deltas carry `deltaText`, and set `replace
 true` when the stream restarts and the text should replace the previous snapshot
 rather than append to it.
 
+## Continuous integration
+
+Every push runs two jobs on GitHub Actions:
+
+- **Core (Linux)** — builds and tests the protocol core.
+- **iOS App (macOS)** — installs XcodeGen, generates the Xcode project, and compiles
+  the app target for the iOS Simulator on Xcode 26.6.
+
+The macOS job is what proves the SwiftUI code compiles, since Apple ships the iOS
+SDK only with Xcode. It needs no Apple Developer account.
+
 ## Verifying it works
 
 The core is tested against a real Gateway, not only against mocks:
