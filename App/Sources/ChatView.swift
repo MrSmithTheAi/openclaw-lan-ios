@@ -81,7 +81,12 @@ struct ChatView: View {
                 }
                 if !model.streamingText.isEmpty {
                     MessageBubble(
-                        message: .init(id: "streaming", role: .assistant, text: model.streamingText, isStreaming: true)
+                        message: ChatMessage(
+                            id: "streaming",
+                            role: .assistant,
+                            text: model.streamingText,
+                            isStreaming: true
+                        )
                     )
                 }
             }
@@ -128,7 +133,7 @@ struct ChatView: View {
 
 /// One message bubble.
 struct MessageBubble: View {
-    let message: ChatModel.Message
+    let message: ChatMessage
 
     var body: some View {
         HStack {

@@ -76,6 +76,19 @@ not readable while the phone is locked.
 **Traffic.** Plaintext WebSocket is allowed only to loopback. For a LAN Gateway,
 enable TLS and the app uses `wss://`.
 
+## Building it
+
+**The app target needs a Mac with Xcode.** The protocol core builds and tests
+anywhere Swift runs, including Linux.
+
+```bash
+./scripts/check.sh        # builds, tests, and generates the Xcode project
+open App/OpenClawLAN.xcodeproj
+```
+
+See **[BUILDING.md](BUILDING.md)** for the full walkthrough: Xcode setup, signing,
+pointing the app at your Gateway, and approving the device.
+
 ## Setup
 
 ### 1. Make the Gateway reachable on your LAN
@@ -112,7 +125,8 @@ Bonjour, the app can also use a `.local` name such as `openclaw.local`.
 
 ### 3. Build and run the app
 
-Generate the Xcode project and open it (Xcode 16 or later):
+See [BUILDING.md](BUILDING.md) for the complete walkthrough. The short version:
+generate the Xcode project and open it (Xcode 16 or later):
 
 ```bash
 python3 scripts/generate-xcodeproj.py    # writes App/OpenClawLAN.xcodeproj
@@ -220,7 +234,7 @@ rather than append to it.
 The core is tested against a real Gateway, not only against mocks:
 
 ```bash
-swift test                       # 42 offline tests
+swift test                       # 59 offline tests
 scripts/verify-live-gateway.sh   # handshake + chat round-trip against a live Gateway
 ```
 
