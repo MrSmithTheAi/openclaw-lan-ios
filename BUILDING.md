@@ -48,7 +48,8 @@ export TOOLCHAINS=$(sudo xcode-select -p)
 The project file is generated, not checked in as a binary.
 
 ```bash
-python3 scripts/generate-xcodeproj.py
+brew install xcodegen      # once
+./scripts/generate-xcodeproj.sh
 open App/OpenClawLAN.xcodeproj
 ```
 

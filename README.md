@@ -91,6 +91,10 @@ anywhere Swift runs, including Linux.
 open App/OpenClawLAN.xcodeproj
 ```
 
+The Xcode project is generated from `App/project.yml` by
+[XcodeGen](https://github.com/yonaskolb/XcodeGen), so install it once with
+`brew install xcodegen`. The generated project is not committed.
+
 See **[BUILDING.md](BUILDING.md)** for the full walkthrough: Xcode setup, signing,
 pointing the app at your Gateway, and approving the device.
 
@@ -134,7 +138,8 @@ See [BUILDING.md](BUILDING.md) for the complete walkthrough. The short version:
 generate the Xcode project and open it (Xcode 16 or later):
 
 ```bash
-python3 scripts/generate-xcodeproj.py    # writes App/OpenClawLAN.xcodeproj
+brew install xcodegen      # once
+./scripts/generate-xcodeproj.sh   # writes App/OpenClawLAN.xcodeproj
 open App/OpenClawLAN.xcodeproj
 ```
 
@@ -200,7 +205,7 @@ Tests/OpenClawLANCoreTests/
   LiveChatRoundTripTests.swift   Live chat round-trip (opt-in)
 
 Sources/oclan-diag/              Diagnostic CLI for live protocol checks
-scripts/generate-xcodeproj.py    Regenerates App/OpenClawLAN.xcodeproj
+scripts/generate-xcodeproj.sh    Regenerates App/OpenClawLAN.xcodeproj with XcodeGen
 scripts/verify-live-gateway.sh   Runs the live Gateway tests
 ```
 

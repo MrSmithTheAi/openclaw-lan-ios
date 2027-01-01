@@ -31,7 +31,12 @@ swift test
 
 echo
 echo "==> generating the Xcode project"
-python3 scripts/generate-xcodeproj.py
+if command -v xcodegen >/dev/null 2>&1; then
+  ./scripts/generate-xcodeproj.sh
+else
+  echo "XcodeGen not installed; skipping project generation."
+  echo "Install it with: brew install xcodegen"
+fi
 
 echo
 echo "All checks passed."
