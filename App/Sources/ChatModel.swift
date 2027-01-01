@@ -192,7 +192,7 @@ final class ChatModel: ObservableObject {
         draft = ""
 
         do {
-            try await ChatAPI.send(
+            _ = try await ChatAPI.send(
                 client: client,
                 sessionKey: sessionKey,
                 message: text,

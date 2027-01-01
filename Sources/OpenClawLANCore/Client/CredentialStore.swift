@@ -61,6 +61,6 @@ public final class InMemoryCredentialStore: CredentialStore, @unchecked Sendable
     }
 
     public func clearToken(gatewayIdentifier: String, role: String) async throws {
-        lock.withLock { tokens.removeValue(forKey: key(gatewayIdentifier, role)) }
+        lock.withLock { _ = tokens.removeValue(forKey: key(gatewayIdentifier, role)) }
     }
 }
