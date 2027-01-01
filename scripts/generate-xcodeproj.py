@@ -475,6 +475,7 @@ def validate(pbxproj: str) -> None:
     message points at a line number without saying what is wrong. This catches
     the common case: an unquoted value containing a comma or spaces.
     """
+    import os
     import re
     import shutil
     import subprocess
@@ -516,15 +517,27 @@ def validate(pbxproj: str) -> None:
     if shutil.which("plutil") is None:
         return
 
-    result = subprocess.run(
-        ["plutil", "-lint", "-"],
-        input=pbxproj.encode(),
-        capture_output=True,
-    )
-    if result.returncode != 0 and b"OK" not in result.stdout:
+    import tempfile
+
+    with tempfile.NamedTemporaryFile("w", suffix=".pbxproj", delete=False) as handle:
+        handle.write(pbxproj)
+        temp_path = handle.name
+
+    try:
+        result = subprocess.run(
+            ["plutil", "-lint", temp_path],
+            capture_output=True,
+        )
+    finally:
+        try:
+            os.unlink(temp_path)
+        except OSError:
+            pass
+
+    output = (result.stdout + result.stderr).decode(errors="replace")
+    if result.returncode != 0 and "OK" not in output:
         raise SystemExit(
-            "plutil rejected the generated project:\n"
-            + result.stdout.decode(errors="replace")
+            "plutil rejected the generated project:\n" + output.strip()
         )
 
 
