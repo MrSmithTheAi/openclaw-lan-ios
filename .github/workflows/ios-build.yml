@@ -87,3 +87,102 @@ jobs:
             -configuration Debug \
             CODE_SIGNING_ALLOWED=NO \
             build
+
+  device:
+    name: Signed device build (.ipa)
+    # Only runs when Apple signing credentials are configured as repository
+    # secrets. Without them the job is skipped, so the main CI stays green.
+    if: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 != '' }}
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: |
+          brew install xcodegen
+          xcodegen --version
+
+      - name: Generate the Xcode project
+        run: |
+          cd App
+          xcodegen generate --spec project.yml
+          cd ..
+
+      - name: Import the signing certificate
+        # APPLE_CERTIFICATE_P12_BASE64 holds a base64 .p12 export.
+        # APPLE_CERTIFICATE_PASSWORD is its passphrase.
+        # APPLE_PROVISIONING_PROFILE holds a base64 .mobileprovision file.
+        env:
+          CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          PROFILE: ${{ secrets.APPLE_PROVISIONING_PROFILE }}
+        run: |
+          set -euo pipefail
+          CERTIFICATE_PATH=$RUNNER_TEMP/certificate.p12
+          PROFILE_PATH=$RUNNER_TEMP/profile.mobileprovision
+
+          echo "$CERTIFICATE" | base64 --decode > "$CERTIFICATE_PATH"
+          echo "$PROFILE" | base64 --decode > "$PROFILE_PATH"
+
+          security create-keychain -p actions build.keychain
+          security default-keychain -s build.keychain
+          security unlock-keychain -p actions build.keychain
+          security import "$CERTIFICATE_PATH" -k build.keychain \
+            -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: \
+            -s -k actions build.keychain
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "$PROFILE_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/"
+
+      - name: Build the signed .ipa
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          PROFILE_NAME: ${{ secrets.APPLE_PROVISIONING_PROFILE_NAME }}
+          BUNDLE_ID: ${{ secrets.APPLE_BUNDLE_ID }}
+        run: |
+          set -euo pipefail
+          set -o pipefail
+          xcodebuild \
+            -project App/OpenClawLAN.xcodeproj \
+            -scheme OpenClawLAN \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CODE_SIGN_IDENTITY="Apple Development" \
+            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
+            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
+            archive
+
+      - name: Export the .ipa
+        env:
+          BUNDLE_ID: ${{ secrets.APPLE_BUNDLE_ID }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          PROFILE_NAME: ${{ secrets.APPLE_PROVISIONING_PROFILE_NAME }}
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/exportOptions.plist" <<PLIST
+          {
+            "method": "development",
+            "teamID": "$TEAM_ID",
+            "signingStyle": "manual",
+            "provisioningProfiles": {
+              "$BUNDLE_ID": "$PROFILE_NAME"
+            }
+          }
+          PLIST
+          xcodebuild \
+            -exportArchive \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$RUNNER_TEMP/exportOptions.plist"
+          ls -la "$RUNNER_TEMP/export"
+
+      - name: Upload the .ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenClawLAN-ipa
+          path: ${{ runner.temp }}/export/*.ipa
+          retention-days: 30
+
