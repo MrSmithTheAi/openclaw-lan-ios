@@ -19,6 +19,11 @@ for agent runs, and it is LAN-only by construction.
 "LAN-only" is enforced in code, not by convention. See
 [Security model](#security-model).
 
+## Supported devices
+
+Universal — iPhone and iPad, iOS 17+. On iPad the session list sits in a sidebar
+beside the conversation; on iPhone it collapses to a menu.
+
 ## How it works
 
 The app speaks the OpenClaw Gateway WebSocket protocol (wire version 4) directly.

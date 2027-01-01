@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import UIKit
 import OpenClawLANCore
 
 /// The app's model: connection state, sessions, and the current transcript.
@@ -39,6 +40,36 @@ final class ChatModel: ObservableObject {
         self.store = store
     }
 
+    /// The endpoint saved in the app's settings.
+    static func storedEndpoint() -> GatewayEndpoint {
+        let defaults = UserDefaults.standard
+        let host = defaults.string(forKey: "gatewayHost") ?? ""
+        let port = defaults.object(forKey: "gatewayPort") as? Int ?? 18789
+        let useTLS = defaults.object(forKey: "gatewayUseTLS") as? Bool ?? true
+        let secret = defaults.string(forKey: "gatewaySharedSecret") ?? ""
+        return GatewayEndpoint(
+            host: host,
+            port: port,
+            usesTLS: useTLS,
+            sharedSecret: secret.isEmpty ? nil : secret
+        )
+    }
+
+    /// The device family reported to the Gateway.
+    ///
+    /// The Gateway uses this to decide which commands and capabilities a client
+    /// supports, so it must match the real hardware.
+    static var currentDeviceFamily: String {
+        #if os(iOS)
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            return "ipad"
+        }
+        return "iphone"
+        #else
+        return "unknown"
+        #endif
+    }
+
     // MARK: - Connection
 
     func connect() async {
@@ -46,7 +77,7 @@ final class ChatModel: ObservableObject {
         let descriptor = ClientDescriptor(
             version: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0",
             platform: "ios",
-            deviceFamily: "iphone"
+            deviceFamily: ChatModel.currentDeviceFamily
         )
         let client = GatewayClient(
             endpoint: endpoint,
@@ -85,6 +116,15 @@ final class ChatModel: ObservableObject {
         reducer.reset()
         messages = []
         streamingText = ""
+    }
+
+    /// Re-reads the gateway settings and reconnects.
+    ///
+    /// Called after the settings sheet closes so a new address takes effect.
+    func applySettingsAndReconnect() async {
+        endpoint = Self.storedEndpoint()
+        await disconnect()
+        await connect()
     }
 
     /// Retries the handshake, e.g. after the device was approved on the host.

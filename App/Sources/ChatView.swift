@@ -2,22 +2,43 @@ import SwiftUI
 import OpenClawLANCore
 
 /// The main chat screen.
+///
+/// On iPad and other regular-width devices the session list sits in a sidebar
+/// beside the conversation. On iPhone and in compact widths it collapses to a
+/// menu above the transcript.
 struct ChatView: View {
     @ObservedObject var model: ChatModel
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @State private var showingSettings = false
+
+    private var showsSidebar: Bool {
+        horizontalSizeClass == .regular
+    }
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                sessionPicker
-                Divider()
-                transcript
-                Divider()
-                composer
+            Group {
+                if showsSidebar {
+                    HStack(spacing: 0) {
+                        sessionSidebar
+                        Divider()
+                        conversation
+                    }
+                } else {
+                    conversation
+                }
             }
             .navigationTitle("OpenClaw")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     connectionBadge
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showingSettings = true
+                    } label: {
+                        Image(systemName: "gearshape")
+                    }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -29,8 +50,22 @@ struct ChatView: View {
                             }
                         }
                     } label: {
-                        Image(systemName: model.connection.isConnected ? "bolt.horizontal.circle.fill" : "bolt.horizontal.circle")
+                        Image(systemName: model.connection.isConnected
+                            ? "bolt.horizontal.circle.fill"
+                            : "bolt.horizontal.circle")
                     }
+                }
+            }
+            .sheet(isPresented: $showingSettings, onDismiss: {
+                Task { await model.applySettingsAndReconnect() }
+            }) {
+                NavigationStack {
+                    GatewaySettingsView()
+                        .toolbar {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button("Done") { showingSettings = false }
+                            }
+                        }
                 }
             }
         }
@@ -56,6 +91,45 @@ struct ChatView: View {
             Label(hello.serverVersion, systemImage: "checkmark.shield").font(.caption)
         case .failed:
             Label("Failed", systemImage: "exclamationmark.triangle").font(.caption)
+        }
+    }
+
+    /// The session list, shown as a sidebar on regular-width devices.
+    private var sessionSidebar: some View {
+        List(selection: Binding(
+            get: { model.selectedSessionKey },
+            set: { key in
+                guard let key else { return }
+                Task { await model.selectSession(key) }
+            }
+        )) {
+            Section("Sessions") {
+                ForEach(model.sessions) { session in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(session.title).lineLimit(2)
+                        if let agentId = session.agentId {
+                            Text(agentId)
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .tag(session.key)
+                }
+            }
+        }
+        .frame(minWidth: 220, idealWidth: 280, maxWidth: 340)
+    }
+
+    /// The conversation area.
+    private var conversation: some View {
+        VStack(spacing: 0) {
+            if !showsSidebar {
+                sessionPicker
+                Divider()
+            }
+            transcript
+            Divider()
+            composer
         }
     }
 
@@ -90,6 +164,7 @@ struct ChatView: View {
                     )
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
         }
         .overlay {

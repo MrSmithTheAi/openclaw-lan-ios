@@ -11,7 +11,11 @@ Everything below is the exact sequence to get a running app on an iPhone.
 - macOS with **Xcode 16 or later** (`xcodebuild -version` to check)
 - An Apple Developer account (a free personal account works for sideloading to
   your own device)
-- An iPhone with iOS 17 or later
+- An iPhone or **iPad** with iOS 17 or later
+
+The app is universal: `TARGETED_DEVICE_FAMILY = 1,2`, so the same build runs on
+both. On iPad it shows the session list as a sidebar next to the conversation;
+on iPhone it collapses to a menu above the transcript.
 
 ## 2. Get the code
 
@@ -58,7 +62,8 @@ In Xcode:
 
 1. Select the **OpenClawLAN** project → **Signing & Capabilities**.
 2. Tick **Automatically manage signing** and choose your team.
-3. Select the **OpenClawLAN** scheme and an iPhone destination.
+3. Select the **OpenClawLAN** scheme and your device as the destination.
+   For an iPad, pick the iPad entry (or "Any iOS Device" to install on both).
 4. Press **Run**.
 
 If the bundle identifier `ai.openclaw.lan.app` is taken, change it under

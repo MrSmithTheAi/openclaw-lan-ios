@@ -90,7 +90,8 @@ def build_settings(*, target: bool, debug: bool) -> list[str]:
         "SDKROOT = iphoneos",
         "SWIFT_STRICT_CONCURRENCY = complete",
         "SWIFT_VERSION = " + SWIFT_VERSION,
-        "TARGETED_DEVICE_FAMILY = 1",
+        # 1 = iPhone, 2 = iPad. Universal, so the app runs on both.
+        "TARGETED_DEVICE_FAMILY = 1,2",
     ]
     if target:
         shared += [
@@ -103,7 +104,8 @@ def build_settings(*, target: bool, debug: bool) -> list[str]:
             "INFOPLIST_FILE = Sources/Info.plist",
             "INFOPLIST_KEY_CFBundleDisplayName = \"OpenClaw LAN\"",
             "INFOPLIST_KEY_UILaunchScreen_Generation = YES",
-            "INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait",
+            "INFOPLIST_KEY_UISupportedInterfaceOrientations = \"UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight\"",
+            "INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = \"UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight\"",
             "MARKETING_VERSION = " + MARKETING_VERSION,
             "PRODUCT_BUNDLE_IDENTIFIER = " + BUNDLE_ID,
             "PRODUCT_NAME = \"OpenClaw LAN\"",
