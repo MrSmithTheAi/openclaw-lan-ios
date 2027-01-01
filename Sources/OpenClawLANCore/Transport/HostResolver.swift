@@ -20,16 +20,20 @@ public struct HostResolver: Sendable {
             return [trimmed]
         }
 
-        var hints = addrinfo(
-            ai_flags: AI_ADDRCONFIG,
-            ai_family: AF_UNSPEC,
-            ai_socktype: Int32(SOCK_STREAM.rawValue),
-            ai_protocol: 0,
-            ai_addrlen: 0,
-            ai_addr: nil,
-            ai_canonname: nil,
-            ai_next: nil
-        )
+        var hints = addrinfo()
+        hints.ai_flags = AI_ADDRCONFIG
+        hints.ai_family = AF_UNSPEC
+        // On Linux SOCK_STREAM is an enum (__socket_type); on Darwin it is Int32.
+        #if canImport(Glibc)
+        hints.ai_socktype = Int32(SOCK_STREAM.rawValue)
+        #else
+        hints.ai_socktype = SOCK_STREAM
+        #endif
+        hints.ai_protocol = 0
+        hints.ai_addrlen = 0
+        hints.ai_addr = nil
+        hints.ai_canonname = nil
+        hints.ai_next = nil
 
         var result: UnsafeMutablePointer<addrinfo>?
         let status = getaddrinfo(trimmed, nil, &hints, &result)
