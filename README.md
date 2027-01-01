@@ -239,6 +239,16 @@ parameter is `key`, not `sessionKey`. Deltas carry `deltaText`, and set `replace
 true` when the stream restarts and the text should replace the previous snapshot
 rather than append to it.
 
+## Installing on your iPad
+
+Two routes:
+
+- **With a Mac** — see [BUILDING.md](BUILDING.md). Open the project, pick your
+  team, run on the device.
+- **Without a Mac** — see [SIGNING.md](SIGNING.md). CI produces a signed `.ipa`
+  you can sideload with Sideloadly or AltStore. The device job skips itself
+  until Apple signing secrets are configured.
+
 ## Continuous integration
 
 Every push runs two jobs on GitHub Actions:
