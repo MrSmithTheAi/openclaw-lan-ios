@@ -3,3 +3,6 @@
 DerivedData/
 *.xcuserdatad
 .DS_Store
+
+# The Xcode project is generated from App/project.yml by XcodeGen.
+App/OpenClawLAN.xcodeproj/

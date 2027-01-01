@@ -63,12 +63,17 @@ jobs:
       - name: Generate the Xcode project
         # Generated here rather than committed, so the build always uses a
         # project produced by the same tool that Xcode will open.
+        #
+        # XcodeGen writes <name>.xcodeproj into the directory it runs in, so it
+        # runs from App/ where the project.yml lives. Passing --project with a
+        # .xcodeproj path would nest the project inside itself.
         run: |
           cd App
-          xcodegen generate --spec project.yml --project OpenClawLAN.xcodeproj
+          xcodegen generate --spec project.yml
           cd ..
-          echo "Generated:"
-          ls -la App/OpenClawLAN.xcodeproj
+          test -f App/OpenClawLAN.xcodeproj/project.pbxproj
+          echo "Generated OK:"
+          ls App/OpenClawLAN.xcodeproj
 
       - name: Build the app target for the iOS Simulator
         # Compiles every Swift source in the app target and links it. This is the
