@@ -144,10 +144,14 @@ reachable at `127.0.0.1`. Useful for checking the UI before going to a device.
 
 ## What is already proven
 
-**The app target compiles.** GitHub Actions builds it on a macOS runner with Xcode
-26.6 and the iOS 26.5 SDK, on every push. The workflow is at
+**The app target compiles, and the app launches.** GitHub Actions builds it on a
+macOS runner with Xcode 26.6 and the iOS 26.5 SDK, on every push. The workflow is at
 `.github/workflows/ios-build.yml` and needs no Apple Developer account, because it
 builds for the Simulator with code signing off.
+
+A separate job goes further than compiling: it boots an iPhone simulator, installs
+the built app, and launches it. So launch-time problems — a missing Info.plist key,
+a crash on startup — are caught by CI rather than by you.
 
 The core was also verified against a live Gateway (2026.12.25):
 

@@ -256,6 +256,10 @@ Every push runs two jobs on GitHub Actions:
 - **Core (Linux)** — builds and tests the protocol core.
 - **iOS App (macOS)** — installs XcodeGen, generates the Xcode project, and compiles
   the app target for the iOS Simulator on Xcode 26.6.
+- **App smoke test (simulator)** — boots an iPhone simulator, installs the built app,
+  and launches it. This catches launch-time failures that compiling does not.
+- **Signed device build (.ipa)** — produces an installable `.ipa` when Apple signing
+  secrets are configured (see [SIGNING.md](SIGNING.md)). Skipped otherwise.
 
 The macOS job is what proves the SwiftUI code compiles, since Apple ships the iOS
 SDK only with Xcode. It needs no Apple Developer account.
