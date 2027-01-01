@@ -21,7 +21,7 @@ public actor GatewayClient {
     private let client: ClientDescriptor
     private let store: CredentialStore
     private let resolver: HostResolver
-    private let transport = WebSocketTransport()
+    private let transport: WebSocketTransport
 
     private var transportTask: Task<Void, Never>?
     private var pendingRequests: [String: CheckedContinuation<JSONValue, Error>] = [:]
@@ -50,6 +50,7 @@ public actor GatewayClient {
         self.client = client
         self.store = store
         self.resolver = resolver
+        self.transport = WebSocketTransport(pin: endpoint.tlsPin)
     }
 
     /// The current connection state.

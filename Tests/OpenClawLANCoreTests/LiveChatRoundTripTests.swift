@@ -21,7 +21,7 @@ final class LiveChatRoundTripTests: XCTestCase {
             sharedSecret: token
         )
 
-        let store = InMemoryCredentialStore()
+        let store = FileCredentialStore()
         let client = GatewayClient(
             endpoint: endpoint,
             client: ClientDescriptor(

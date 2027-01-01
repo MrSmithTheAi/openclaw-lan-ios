@@ -18,11 +18,21 @@ final class LiveGatewayTests: XCTestCase {
         let url = ProcessInfo.processInfo.environment["OPENCLAW_GATEWAY_TEST_URL"]
         let parts = URL(string: url ?? "") ?? URL(string: "ws://127.0.0.1:18789")!
         let token = ProcessInfo.processInfo.environment["OPENCLAW_GATEWAY_TEST_TOKEN"]
+        // A self-signed Gateway certificate is pinned rather than trusted through
+        // the system trust store.
+        let pin: TLSPin?
+        if let raw = ProcessInfo.processInfo.environment["OPENCLAW_GATEWAY_TEST_TLS_PIN"] {
+            pin = TLSPin(fingerprint: raw)
+        } else {
+            pin = nil
+        }
+
         return GatewayEndpoint(
             host: parts.host ?? "127.0.0.1",
             port: parts.port ?? 18789,
             usesTLS: parts.scheme == "wss",
-            sharedSecret: token
+            sharedSecret: token,
+            tlsPin: pin
         )
     }
 
@@ -33,7 +43,7 @@ final class LiveGatewayTests: XCTestCase {
     func testHandshakeAgainstLiveGateway() async throws {
         try XCTSkipUnless(isEnabled, "Set OPENCLAW_GATEWAY_TEST_URL to run the live handshake test.")
 
-        let store = InMemoryCredentialStore()
+        let store = FileCredentialStore()
         let client = GatewayClient(
             endpoint: endpoint,
             client: ClientDescriptor(

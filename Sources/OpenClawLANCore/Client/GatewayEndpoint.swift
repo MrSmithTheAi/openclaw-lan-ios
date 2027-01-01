@@ -11,6 +11,8 @@ public struct GatewayEndpoint: Sendable, Equatable {
     public var sharedSecret: String?
     /// Whether the shared secret is a password rather than a token.
     public var sharedSecretIsPassword: Bool
+    /// Pinned TLS certificate fingerprint, for a self-signed Gateway certificate.
+    public var tlsPin: TLSPin?
 
     public init(
         host: String,
@@ -18,7 +20,8 @@ public struct GatewayEndpoint: Sendable, Equatable {
         usesTLS: Bool = false,
         path: String = "",
         sharedSecret: String? = nil,
-        sharedSecretIsPassword: Bool = false
+        sharedSecretIsPassword: Bool = false,
+        tlsPin: TLSPin? = nil
     ) {
         self.host = host
         self.port = port
@@ -26,6 +29,7 @@ public struct GatewayEndpoint: Sendable, Equatable {
         self.path = path
         self.sharedSecret = sharedSecret
         self.sharedSecretIsPassword = sharedSecretIsPassword
+        self.tlsPin = tlsPin
     }
 
     /// The WebSocket URL for this endpoint.

@@ -50,6 +50,30 @@ Connection sequence:
 6. The Gateway returns a device token. The app stores it in the Keychain and
    reconnects without further approval.
 
+## TLS and certificate pinning
+
+The Gateway can serve `wss://`. When it uses a self-signed certificate, iOS will not
+trust it through the system trust store, so this client **pins** the certificate
+instead: the SHA-256 fingerprint of the peer certificate must match the configured
+pin, or the connection is refused. This is the same approach the upstream gateway
+client takes.
+
+The pin accepts the forms Apple and OpenSSL print:
+
+```
+CC:F2:87:7B:17:10:33:...:51:B4
+sha256:CCF2877B...
+```
+
+Find the Gateway's fingerprint with:
+
+```bash
+openssl x509 -in ~/.openclaw/gateway/tls/gateway-cert.pem -noout -fingerprint -sha256
+```
+
+A certificate with `subjectAltName` entries for the host's IP address and its
+`.local` names is recommended, otherwise hostname verification fails.
+
 ## Security model
 
 **LAN enforcement.** `LANPolicy` refuses:
@@ -59,7 +83,7 @@ Connection sequence:
 | Public IPv4/IPv6 literal | rejected |
 | Hostname resolving to any public address | rejected |
 | Hostname resolving to a mix of public and private addresses | rejected |
-| Plaintext `ws://` to a non-loopback address | rejected |
+| Plaintext `ws://` to a non-loopback address | rejected (use `wss://`) |
 | Unresolvable host | rejected |
 
 The check runs against the **resolved** addresses, not just the name you typed, so a

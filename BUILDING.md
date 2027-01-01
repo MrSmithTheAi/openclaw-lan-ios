@@ -79,7 +79,7 @@ The app's settings live under **Settings → Gateway** in the app:
 | --- | --- |
 | Host | Your Gateway's LAN address, e.g. `192.168.1.50` |
 | Port | `18789` |
-| Use TLS | On if the Gateway has TLS; off on a trusted home LAN |
+| Use TLS | On. The Gateway serves `wss://` when `gateway.tls.enabled` is set |
 | Gateway token or password | Your Gateway's shared token, if it requires one |
 
 Find your Gateway's address on the host:

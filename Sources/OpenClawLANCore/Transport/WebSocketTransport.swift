@@ -5,6 +5,9 @@ import Foundation
 import FoundationNetworking
 #endif
 
+#if canImport(Security)
+import Security
+#endif
 
 /// A minimal WebSocket client for the Gateway protocol.
 ///
@@ -30,20 +33,49 @@ public actor WebSocketTransport {
     private var continuation: AsyncStream<TransportEvent>.Continuation?
     private var stream: AsyncStream<TransportEvent>
     private var receiveTask: Task<Void, Never>?
+    /// The pinned certificate fingerprint, when the Gateway uses a self-signed cert.
+    private let pin: TLSPin?
+    /// Retained for the lifetime of the transport when the platform supports
+    /// certificate pinning through a session delegate.
+    private var delegate: AnyObject?
 
-    public init() {
-        self.session = Self.makeSession()
+    public init(pin: TLSPin? = nil) {
+        self.pin = pin
         var capturedContinuation: AsyncStream<TransportEvent>.Continuation?
         self.stream = AsyncStream { continuation in
             capturedContinuation = continuation
         }
         self.continuation = capturedContinuation
+
+        #if canImport(Security)
+        if let pin {
+            let delegate = SessionDelegate(pin: pin)
+            self.delegate = delegate
+            self.session = Self.makeSession(delegate: delegate)
+        } else {
+            self.session = Self.makeSession()
+        }
+        #else
+        if let pin {
+            let delegate = SessionDelegate(pin: pin)
+            self.delegate = delegate
+            self.session = Self.makeSession(delegate: delegate)
+        } else {
+            self.session = Self.makeSession()
+        }
+        #endif
     }
 
     private static func makeSession() -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 30
         return URLSession(configuration: configuration)
+    }
+
+    private static func makeSession(delegate: SessionDelegate) -> URLSession {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 30
+        return URLSession(configuration: configuration, delegate: delegate, delegateQueue: nil)
     }
 
     /// The stream of transport events. One consumer per transport.
@@ -56,7 +88,11 @@ public actor WebSocketTransport {
     public func connect(to url: URL, headers: [String: String] = [:]) async throws {
         // A previous connection may have invalidated the session.
         if task == nil {
-            session = Self.makeSession()
+            if let delegate = delegate as? SessionDelegate {
+                session = Self.makeSession(delegate: delegate)
+            } else {
+                session = Self.makeSession()
+            }
             var capturedContinuation: AsyncStream<TransportEvent>.Continuation?
             stream = AsyncStream { continuation in
                 capturedContinuation = continuation
@@ -160,7 +196,7 @@ public actor WebSocketTransport {
 ///
 /// `URLSessionWebSocketTask.sendPing` may invoke its completion handler on a
 /// background queue, so the guard has to be thread safe.
-private final class ResumeOnce: @unchecked Sendable {
+final class ResumeOnce: @unchecked Sendable {
     private let lock = NSLock()
     private var continuation: CheckedContinuation<Void, Error>?
     private var finished = false
@@ -184,3 +220,4 @@ private final class ResumeOnce: @unchecked Sendable {
         continuation.resume(with: result)
     }
 }
+

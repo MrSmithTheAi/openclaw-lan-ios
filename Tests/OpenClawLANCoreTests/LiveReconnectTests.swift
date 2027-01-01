@@ -24,7 +24,7 @@ final class LiveReconnectTests: XCTestCase {
             "Set OPENCLAW_GATEWAY_TEST_URL to run the live reconnect test."
         )
 
-        let store = InMemoryCredentialStore()
+        let store = FileCredentialStore()
         let client = GatewayClient(
             endpoint: endpoint,
             client: ClientDescriptor(
