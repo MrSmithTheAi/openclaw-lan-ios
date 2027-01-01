@@ -47,11 +47,15 @@ final class ChatModel: ObservableObject {
         let port = defaults.object(forKey: "gatewayPort") as? Int ?? 18789
         let useTLS = defaults.object(forKey: "gatewayUseTLS") as? Bool ?? true
         let secret = defaults.string(forKey: "gatewaySharedSecret") ?? ""
+        let fingerprint = defaults.string(forKey: "gatewayTLSPin") ?? ""
         return GatewayEndpoint(
             host: host,
             port: port,
             usesTLS: useTLS,
-            sharedSecret: secret.isEmpty ? nil : secret
+            sharedSecret: secret.isEmpty ? nil : secret,
+            // A self-signed Gateway certificate is pinned rather than trusted
+            // through the system trust store.
+            tlsPin: fingerprint.isEmpty ? nil : TLSPin(fingerprint: fingerprint)
         )
     }
 
