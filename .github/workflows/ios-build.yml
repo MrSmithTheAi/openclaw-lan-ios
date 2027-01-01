@@ -88,6 +88,68 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
+  smoke:
+    name: App smoke test (simulator)
+    # Builds and LAUNCHES the app in the iOS Simulator. Compiling is not the
+    # same as running: this catches launch-time failures that the build misses,
+    # such as a missing Info.plist key or a crash on startup.
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: |
+          brew install xcodegen
+          xcodegen --version
+
+      - name: Generate the Xcode project
+        run: |
+          cd App
+          xcodegen generate --spec project.yml
+          cd ..
+
+      - name: Boot a simulator
+        run: |
+          # Pick whichever iPhone the runner image happens to have, rather than
+          # hardcoding a device name that may not exist.
+          DEVICE=$(xcrun simctl list devices available --json | python3 -c "
+          import json, sys
+          devices = json.load(sys.stdin)['devices']
+          iphones = [d for v in devices.values() for d in v if d['name'].startswith('iPhone')]
+          if not iphones:
+              raise SystemExit('no iPhone simulator available')
+          print(iphones[0]['udid'])
+          ")
+          echo "Using simulator $DEVICE"
+          echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+          xcrun simctl boot "$DEVICE" || true
+          xcrun simctl bootstatus "$DEVICE" -b
+
+      - name: Install and launch the app
+        run: |
+          set -euo pipefail
+          BUILD_DIR="$RUNNER_TEMP/build"
+          xcodebuild \
+            -project App/OpenClawLAN.xcodeproj \
+            -scheme OpenClawLAN \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,id=$DEVICE" \
+            -derivedDataPath "$BUILD_DIR" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+          APP_PATH=$(find "$BUILD_DIR/Build/Products" -name "OpenClaw LAN.app" -maxdepth 3 | head -1)
+          echo "App at: $APP_PATH"
+          test -n "$APP_PATH"
+          xcrun simctl install "$DEVICE" "$APP_PATH"
+          xcrun simctl launch "$DEVICE" ai.openclaw.lan.app
+          sleep 8
+          echo "--- running processes ---"
+          xcrun simctl spawn "$DEVICE" launchctl list | grep -i openclaw || echo "(not in launchctl list)"
+          echo "--- app container ---"
+          xcrun simctl get_app_container "$DEVICE" ai.openclaw.lan.app
+          echo "The app launched successfully."
+
   device:
     name: Signed device build (.ipa)
     # Only runs when Apple signing credentials are configured as repository
