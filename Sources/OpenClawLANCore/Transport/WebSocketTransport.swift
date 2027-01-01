@@ -24,15 +24,15 @@ public actor WebSocketTransport {
     }
 
     private var task: URLSessionWebSocketTask?
-    private let session: URLSession
+    /// Recreated for every connection. `close()` invalidates the session, so a
+    /// transport that is reused after a disconnect needs a fresh one.
+    private var session: URLSession
     private var continuation: AsyncStream<TransportEvent>.Continuation?
-    private let stream: AsyncStream<TransportEvent>
+    private var stream: AsyncStream<TransportEvent>
     private var receiveTask: Task<Void, Never>?
 
     public init() {
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForRequest = 30
-        self.session = URLSession(configuration: configuration)
+        self.session = Self.makeSession()
         var capturedContinuation: AsyncStream<TransportEvent>.Continuation?
         self.stream = AsyncStream { continuation in
             capturedContinuation = continuation
@@ -40,11 +40,30 @@ public actor WebSocketTransport {
         self.continuation = capturedContinuation
     }
 
+    private static func makeSession() -> URLSession {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 30
+        return URLSession(configuration: configuration)
+    }
+
     /// The stream of transport events. One consumer per transport.
     public var events: AsyncStream<TransportEvent> { stream }
 
     /// Opens the connection. The caller must have validated the endpoint with `LANPolicy`.
+    ///
+    /// Calling this after a `close()` starts a fresh session and event stream, so a
+    /// single transport can be reused across reconnects.
     public func connect(to url: URL, headers: [String: String] = [:]) async throws {
+        // A previous connection may have invalidated the session.
+        if task == nil {
+            session = Self.makeSession()
+            var capturedContinuation: AsyncStream<TransportEvent>.Continuation?
+            stream = AsyncStream { continuation in
+                capturedContinuation = continuation
+            }
+            continuation = capturedContinuation
+        }
+
         var request = URLRequest(url: url)
         for (key, value) in headers {
             request.setValue(value, forHTTPHeaderField: key)
