@@ -40,9 +40,8 @@ jobs:
 
   ios:
     name: iOS App (macOS)
-    # macos-14 is the x86_64 image and generally has more available capacity than
-    # the arm64 images.
-    runs-on: macos-14
+    # macos-13 is the x86_64 image with the widest runner capacity.
+    runs-on: macos-13
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
