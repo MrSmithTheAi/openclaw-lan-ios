@@ -22,14 +22,15 @@ concurrency:
 jobs:
   core:
     name: Core (Linux)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
       - name: Install Swift
         uses: swift-actions/setup-swift@v2
         with:
-          swift-version: "6.0"
+          # 6.0.3 matches the toolchain the project was developed against.
+          swift-version: "6.0.3"
 
       - name: Build core
         run: swift build

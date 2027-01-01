@@ -91,7 +91,8 @@ def build_settings(*, target: bool, debug: bool) -> list[str]:
         "SWIFT_STRICT_CONCURRENCY = complete",
         "SWIFT_VERSION = " + SWIFT_VERSION,
         # 1 = iPhone, 2 = iPad. Universal, so the app runs on both.
-        "TARGETED_DEVICE_FAMILY = 1,2",
+        # The value must be quoted: a bare comma is not valid in an old-style plist.
+        'TARGETED_DEVICE_FAMILY = "1,2"',
     ]
     if target:
         shared += [
@@ -117,7 +118,10 @@ def build_settings(*, target: bool, debug: bool) -> list[str]:
             "DEBUG_INFORMATION_FORMAT = " + ("dwarf" if debug else "dwarf-with-dsym"),
             "ENABLE_TESTABILITY = " + ("YES" if debug else "NO"),
             "GCC_OPTIMIZATION_LEVEL = " + ("0" if debug else "s"),
-            "GCC_PREPROCESSOR_DEFINITIONS = " + ("DEBUG=1 $(inherited)" if debug else "$(inherited)"),
+            # Quoted: a bare value with spaces and parentheses is not valid plist.
+            "GCC_PREPROCESSOR_DEFINITIONS = " + (
+                "\"DEBUG=1 $(inherited)\"" if debug else "\"$(inherited)\""
+            ),
             "ONLY_ACTIVE_ARCH = " + ("YES" if debug else "NO"),
             "SWIFT_OPTIMIZATION_LEVEL = " + ("-Onone" if debug else "-O"),
             "SWIFT_ACTIVE_COMPILATION_CONDITIONS = " + ("DEBUG" if debug else ""),
@@ -443,7 +447,8 @@ def main() -> int:
     project_dir = PROJECT_DIR
     (project_dir / "xcshareddata" / "xcschemes").mkdir(parents=True, exist_ok=True)
 
-    (project_dir / "project.pbxproj").write_text(render())
+    pbxproj = render()
+    (project_dir / "project.pbxproj").write_text(pbxproj)
 
     workspace = project_dir / "project.xcworkspace"
     workspace.mkdir(parents=True, exist_ok=True)
@@ -458,8 +463,69 @@ def main() -> int:
 
     (project_dir / "xcshareddata" / "xcschemes" / "OpenClawLAN.xcscheme").write_text(render_scheme())
 
+    validate(pbxproj)
     print(f"wrote {project_dir}")
     return 0
+
+
+def validate(pbxproj: str) -> None:
+    """Checks the generated project parses as an old-style plist.
+
+    Xcode refuses to open a project whose plist is malformed, and the failure
+    message points at a line number without saying what is wrong. This catches
+    the common case: an unquoted value containing a comma or spaces.
+    """
+    import re
+    import shutil
+    import subprocess
+
+    # An old-style plist value must be a quoted string or a bare token.
+    allowed = re.compile(r'^[A-Za-z0-9_./$:+-]+$')
+    problems: list[str] = []
+    in_settings = False
+    for number, line in enumerate(pbxproj.splitlines(), start=1):
+        stripped = line.strip()
+        if stripped.startswith("buildSettings = {"):
+            in_settings = True
+            continue
+        if in_settings and stripped == "};":
+            in_settings = False
+            continue
+        if not in_settings:
+            continue
+        match = re.match(r"^\s+([A-Za-z_][A-Za-z0-9_]*) = (.*);$", line)
+        if not match:
+            continue
+        value = match.group(2).strip()
+        if value.startswith('"'):
+            continue
+        if value == "":
+            continue
+        if not allowed.match(value):
+            problems.append(f"line {number}: unquoted value {value!r}")
+
+    if problems:
+        raise SystemExit(
+            "Generated project has invalid plist values:\n  "
+            + "\n  ".join(problems)
+            + "\n\nQuote any value containing a comma, spaces, or parentheses."
+        )
+
+    # Confirm the real parser agrees, when it is available.
+    # plutil ships with macOS only; on Linux this check simply does not run.
+    if shutil.which("plutil") is None:
+        return
+
+    result = subprocess.run(
+        ["plutil", "-lint", "-"],
+        input=pbxproj.encode(),
+        capture_output=True,
+    )
+    if result.returncode != 0 and b"OK" not in result.stdout:
+        raise SystemExit(
+            "plutil rejected the generated project:\n"
+            + result.stdout.decode(errors="replace")
+        )
 
 
 if __name__ == "__main__":
