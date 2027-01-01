@@ -32,6 +32,36 @@ if command -v openclaw >/dev/null 2>&1; then
     'import json,sys; print(json.load(sys.stdin)["setupCode"])' > "$CODE_FILE" || true
 fi
 
+# The live tests reuse ONE persisted device identity (see FileCredentialStore), so
+# they need that device to still be paired. If it was removed, the tests fail with
+# "pairing required: device is not approved yet".
+#
+# The pending pairing request only EXISTS AFTER a client tries to connect, so a
+# single pre-flight approval finds nothing. Instead: run the suite once, approve
+# anything it left pending, then run it again. The second run is the real result.
+approve_pending_test_pairings() {
+  command -v openclaw >/dev/null 2>&1 || return 0
+  local pending_ids
+  pending_ids="$(openclaw devices list --json 2>/dev/null | python3 -c \
+    'import json,sys
+try:
+    d = json.load(sys.stdin)
+except Exception:
+    raise SystemExit(0)
+for p in d.get("pending") or []:
+    if p.get("clientId") == "openclaw-ios":
+        rid = p.get("requestId")
+        if rid:
+            print(rid)' || true)"
+  [[ -z "$pending_ids" ]] && return 0
+  local rid
+  while read -r rid; do
+    [[ -z "$rid" ]] && continue
+    echo "approving pending pairing $rid"
+    openclaw devices approve "$rid" >/dev/null 2>&1 || true
+  done <<< "$pending_ids"
+}
+
 # The TLS fingerprint, when the Gateway serves wss:// with a self-signed certificate.
 if [[ -f "$HOME/.openclaw/gateway/tls/gateway-cert.pem" ]]; then
   export OPENCLAW_GATEWAY_TEST_TLS_PIN="$(openssl x509 \
@@ -42,4 +72,14 @@ fi
 # The URL argument is consumed above; anything left is forwarded to swift test.
 shift || true
 
-exec swift test --filter Live "$@"
+# First pass: may leave a pending pairing request if the persisted test device
+# was removed. Second pass: after approving, everything should pass.
+if swift test --filter Live "$@"; then
+  exit 0
+fi
+
+echo "First pass failed; checking for a pending test pairing to approve..."
+approve_pending_test_pairings
+
+echo "Re-running live tests after approval..."
+swift test --filter Live "$@"
