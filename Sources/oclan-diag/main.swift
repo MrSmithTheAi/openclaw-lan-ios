@@ -2,9 +2,75 @@
 // live Gateway, printing each step as it happens.
 //
 //   swift run oclan-diag ws://127.0.0.1:18789 <token>
+//
+// The credential store is PERSISTENT (a JSON file under the OpenClaw state dir),
+// not in-memory. An in-memory store generated a fresh Ed25519 identity on every
+// run, so each invocation looked like a brand-new device and needed its own
+// pairing approval — which made the tool impossible to use repeatedly. With a
+// persistent identity, one approval covers every later run.
 
 import Foundation
 import OpenClawLANCore
+
+/// A credential store that persists the device identity and token to disk.
+final class PersistentCredentialStore: CredentialStore, @unchecked Sendable {
+    private let directory: URL
+    private let lock = NSLock()
+
+    init(directory: URL? = nil) {
+        if let directory {
+            self.directory = directory
+        } else {
+            // NOTE: deliberately NOT the peer inbox directory. The estate inbox is a
+            // message queue that the poller and the peer agents read; dropping
+            // credential files in there pollutes it.
+            let base = FileManager.default.homeDirectoryForCurrentUser
+                .appendingPathComponent(".openclaw/oclan-diag", isDirectory: true)
+            try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+            self.directory = base
+        }
+    }
+
+    private func url(_ name: String) -> URL {
+        directory.appendingPathComponent(name)
+    }
+
+    private func read<T: Decodable>(_ name: String, as type: T.Type) -> T? {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let data = try? Data(contentsOf: url(name)) else { return nil }
+        return try? JSONDecoder().decode(type, from: data)
+    }
+
+    private func write<T: Encodable>(_ value: T, to name: String) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let data = try? JSONEncoder().encode(value) else { return }
+        try? data.write(to: url(name))
+    }
+
+    func loadIdentity() async throws -> DeviceIdentityRecord? {
+        read("oclan-diag-identity.json", as: DeviceIdentityRecord.self)
+    }
+
+    func saveIdentity(_ record: DeviceIdentityRecord) async throws {
+        write(record, to: "oclan-diag-identity.json")
+    }
+
+    func loadToken(gatewayIdentifier: String, role: String) async throws -> DeviceTokenRecord? {
+        read("oclan-diag-token-\(role).json", as: DeviceTokenRecord.self)
+    }
+
+    func saveToken(_ record: DeviceTokenRecord) async throws {
+        write(record, to: "oclan-diag-token-\(record.role).json")
+    }
+
+    func clearToken(gatewayIdentifier: String, role: String) async throws {
+        lock.withLock {
+            try? FileManager.default.removeItem(at: url("oclan-diag-token-\(role).json"))
+        }
+    }
+}
 
 let arguments = CommandLine.arguments
 guard arguments.count >= 2 else {
@@ -22,7 +88,7 @@ let endpoint = GatewayEndpoint(
     sharedSecret: token
 )
 
-let store = InMemoryCredentialStore()
+let store = PersistentCredentialStore()
 let client = GatewayClient(
     endpoint: endpoint,
     client: ClientDescriptor(version: "0.1.0-diag", platform: "linux", deviceFamily: "test"),

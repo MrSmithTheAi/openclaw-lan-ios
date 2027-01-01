@@ -11,6 +11,12 @@ public struct GatewayEndpoint: Sendable, Equatable {
     public var sharedSecret: String?
     /// Whether the shared secret is a password rather than a token.
     public var sharedSecretIsPassword: Bool
+    /// A short-lived pairing token from a setup code.
+    ///
+    /// This is sent as `auth.bootstrapToken`, not `auth.token`. The Gateway uses it
+    /// to pair the device during the handshake; the shared secret is a different
+    /// credential.
+    public var bootstrapToken: String?
     /// Pinned TLS certificate fingerprint, for a self-signed Gateway certificate.
     public var tlsPin: TLSPin?
 
@@ -21,6 +27,7 @@ public struct GatewayEndpoint: Sendable, Equatable {
         path: String = "",
         sharedSecret: String? = nil,
         sharedSecretIsPassword: Bool = false,
+        bootstrapToken: String? = nil,
         tlsPin: TLSPin? = nil
     ) {
         self.host = host
@@ -29,6 +36,7 @@ public struct GatewayEndpoint: Sendable, Equatable {
         self.path = path
         self.sharedSecret = sharedSecret
         self.sharedSecretIsPassword = sharedSecretIsPassword
+        self.bootstrapToken = bootstrapToken
         self.tlsPin = tlsPin
     }
 

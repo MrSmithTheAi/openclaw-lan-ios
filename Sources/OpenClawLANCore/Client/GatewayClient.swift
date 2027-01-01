@@ -167,7 +167,7 @@ public actor GatewayClient {
                 role: "operator",
                 scopes: scopes,
                 signedAtMs: ts,
-                token: sharedSecret,
+                token: sharedSecret ?? endpoint.bootstrapToken,
                 nonce: nonce,
                 platform: client.platform,
                 deviceFamily: client.deviceFamily
@@ -202,6 +202,9 @@ public actor GatewayClient {
         if let sharedSecret {
             let key = endpoint.sharedSecretIsPassword ? "password" : "token"
             connectParams["auth"] = .object([key: .string(sharedSecret)])
+        } else if let bootstrapToken = endpoint.bootstrapToken {
+            // A setup-code bootstrap token pairs the device during the handshake.
+            connectParams["auth"] = .object(["bootstrapToken": .string(bootstrapToken)])
         } else if let storedToken {
             connectParams["auth"] = .object(["deviceToken": .string(storedToken.token)])
         }

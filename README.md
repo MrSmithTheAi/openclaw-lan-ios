@@ -263,6 +263,31 @@ parameter is `key`, not `sessionKey`. Deltas carry `deltaText`, and set `replace
 true` when the stream restarts and the text should replace the previous snapshot
 rather than append to it.
 
+## Setup codes
+
+The easiest way to configure the app is to paste a setup code instead of typing
+settings by hand. A setup code is base64-encoded JSON produced by `openclaw qr`:
+
+```json
+{
+  "url": "wss://10.1.30.110:18789",
+  "bootstrapToken": "...",
+  "expiresAtMs": 1798777620766,
+  "tlsFingerprint": "23d9297f..."
+}
+```
+
+It carries the address, a short-lived pairing token, the expiry, and the TLS
+certificate fingerprint. Because the fingerprint comes with the code, the app never
+has to be told to trust an unknown certificate.
+
+Notes:
+
+- The code is base64 **without padding**, and may use the URL-safe alphabet.
+- The `bootstrapToken` is sent as `auth.bootstrapToken`. It is not the shared
+  Gateway token or password.
+- Setup codes are single use. Once consumed, create a new one.
+
 ## Installing on your iPad
 
 Two routes:
