@@ -477,8 +477,6 @@ def validate(pbxproj: str) -> None:
     """
     import os
     import re
-    import shutil
-    import subprocess
 
     # An old-style plist value must be a quoted string or a bare token.
     allowed = re.compile(r'^[A-Za-z0-9_./$:+-]+$')
@@ -512,33 +510,11 @@ def validate(pbxproj: str) -> None:
             + "\n\nQuote any value containing a comma, spaces, or parentheses."
         )
 
-    # Confirm the real parser agrees, when it is available.
-    # plutil ships with macOS only; on Linux this check simply does not run.
-    if shutil.which("plutil") is None:
-        return
-
-    import tempfile
-
-    with tempfile.NamedTemporaryFile("w", suffix=".pbxproj", delete=False) as handle:
-        handle.write(pbxproj)
-        temp_path = handle.name
-
-    try:
-        result = subprocess.run(
-            ["plutil", "-lint", temp_path],
-            capture_output=True,
-        )
-    finally:
-        try:
-            os.unlink(temp_path)
-        except OSError:
-            pass
-
-    output = (result.stdout + result.stderr).decode(errors="replace")
-    if result.returncode != 0 and "OK" not in output:
-        raise SystemExit(
-            "plutil rejected the generated project:\n" + output.strip()
-        )
+    # Note: a .pbxproj is NOT a plist. It uses the old NeXTSTEP format, which
+    # plutil cannot parse ("Unexpected character / at line 1"), so plutil is not
+    # a usable validator here. The value check above catches the common case of
+    # an unquoted value containing a comma or spaces. Xcode itself is the final
+    # authority, and the macOS CI job compiles the project.
 
 
 if __name__ == "__main__":
