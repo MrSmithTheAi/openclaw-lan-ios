@@ -288,6 +288,39 @@ Notes:
   Gateway token or password.
 - Setup codes are single use. Once consumed, create a new one.
 
+### Minting a setup code
+
+Run `openclaw qr --json` **without `--url`**:
+
+```bash
+openclaw qr --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["setupCode"])'
+```
+
+`openclaw qr` only embeds `tlsFingerprint` when it resolves the gateway URL from
+the `gateway.bind` source. Passing `--url` switches the source to
+`plugins.entries.device-pair.config.publicUrl` and the fingerprint is **silently
+omitted**, producing a code that cannot be pinned and fails the pin assertion in
+`LiveSetupCodeTests`.
+
+If you save the code to a file, store **only the raw code**. The live test reads
+the entire file and decodes it, so a header line breaks it:
+
+```bash
+# raw code only - scripts can read this
+openclaw qr --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["setupCode"])' \
+  > ~/openclaw-lan-setup.txt
+```
+
+### Pairing still needs approval
+
+Setup-code pairing normally auto-approves. If the device was removed from the
+Gateway (or the request is rejected), approve it on the host:
+
+```bash
+openclaw devices list --json      # pending[].requestId
+openclaw devices approve <requestId>
+```
+
 ## Installing on your iPad
 
 Two routes:
